@@ -10,11 +10,12 @@ from logging import FileHandler, Formatter
 import babel.dates
 import dateutil.parser
 from flask import Flask, flash, redirect, render_template, request, url_for
+from flask_migrate import Migrate
 from flask_moment import Moment  # type: ignore[import-untyped]
-from flask_sqlalchemy import SQLAlchemy
 from werkzeug.wrappers import Response
 
 from forms import ArtistForm, ShowForm, VenueForm
+from models import Artist, db
 
 # ----------------------------------------------------------------------------#
 # App Config.
@@ -23,50 +24,17 @@ from forms import ArtistForm, ShowForm, VenueForm
 app = Flask(__name__)
 moment = Moment(app)
 app.config.from_object("config")
-db = SQLAlchemy(app)
 
-# TODO: connect to a local postgresql database
+db.init_app(app)
+migrate = Migrate(app, db)
+
 
 # ----------------------------------------------------------------------------#
 # Models.
 # ----------------------------------------------------------------------------#
 
 
-class Venue(db.Model):  # type: ignore[name-defined]
-    """Table for storing venue details."""
-
-    __tablename__ = "Venue"
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String)
-    city = db.Column(db.String(120))
-    state = db.Column(db.String(120))
-    address = db.Column(db.String(120))
-    phone = db.Column(db.String(120))
-    image_link = db.Column(db.String(500))
-    facebook_link = db.Column(db.String(120))
-
-    # TODO: implement any missing fields, as a database migration using Flask-Migrate
-
-
-class Artist(db.Model):  # type: ignore[name-defined]
-    """Table for storing artist details."""
-
-    __tablename__ = "Artist"
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String)
-    city = db.Column(db.String(120))
-    state = db.Column(db.String(120))
-    phone = db.Column(db.String(120))
-    genres = db.Column(db.String(120))
-    image_link = db.Column(db.String(500))
-    facebook_link = db.Column(db.String(120))
-
-    # TODO: implement any missing fields, as a database migration using Flask-Migrate
-
-
-# TODO Implement Show and Artist models, and complete all model relationships and properties, as a database migration.
+# TODO Implement Show and its relationships in models.py.
 
 # ----------------------------------------------------------------------------#
 # Filters.
@@ -293,22 +261,9 @@ def delete_venue(venue_id: str) -> tuple[str, int]:
 #  ----------------------------------------------------------------
 @app.route("/artists")
 def artists() -> str:
-    """Render artists page."""
-    # TODO: replace with real data returned from querying the database
-    data = [
-        {
-            "id": 4,
-            "name": "Guns N Petals",
-        },
-        {
-            "id": 5,
-            "name": "Matt Quevedo",
-        },
-        {
-            "id": 6,
-            "name": "The Wild Sax Band",
-        },
-    ]
+    """Render artists listing from the database."""
+    statement = db.select(Artist.id, Artist.name).order_by(Artist.id)
+    data = db.session.execute(statement).mappings().all()
     return render_template("pages/artists.html", artists=data)
 
 
