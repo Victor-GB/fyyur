@@ -7,3 +7,4 @@ ruff==0.17.0
 rumdl==0.3.2
 types-python-dateutil==2.9.0.20261122
 types-WTForms==3.3.0.20261201
+types-Flask-Migrate==4.1.0.20260508

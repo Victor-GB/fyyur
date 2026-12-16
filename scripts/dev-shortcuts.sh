@@ -18,7 +18,12 @@ lg() (
     printf 'Log: %s\n' "$log_file"
 
     local run_status=0
-    "$@" 2>&1 | tee "$log_file" || run_status=$?
+    {
+        printf 'Command:'
+        printf ' %q' "$@"
+        printf '\n\n'
+        "$@"
+    } 2>&1 | tee "$log_file" || run_status=$?
     printf '\nExit status: %s\n' "$run_status" | tee -a "$log_file" || return
     return "$run_status"
 )
@@ -226,11 +231,11 @@ pt      Run pytest on the newest Python file in the current directory.
 pta     Run the complete project test suite.
 ptl     Same as pt, saving output to tmp/pytest-latest.log.
 ptal    Same as pta, saving output to tmp/pytest-all.log.
-lg      Run a command visibly and save output to a unique log in this project's tmp/.
+lg      Display the command, output and exit status and save them in a unique tmp/ log.
         Usage: lg command [arguments...], for example: lg git status
-        Displays and logs the exit status, preserving failures.
-        Runs the command in your current directory.
-        Pass a command and its arguments; pipes and redirects belong to Bash.
+        Bash escapes each argument with %q after expansion. Keep secrets out of arguments.
+        Runs in your current directory and preserves the command's exit status.
+        Pass a command and its arguments. Bash handles pipes and redirects.
 lgg     Delete *.log files directly inside this project's tmp/, then run lg.
         Usage: lgg command [arguments...]
         Use only when intentionally clearing earlier logs; lg preserves them.
