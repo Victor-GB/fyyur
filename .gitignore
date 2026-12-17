@@ -40,3 +40,6 @@ dist/
 # Local reference material
 /ref/
 /tmp/
+
+#working instructions
+/scripts/instructions.txt

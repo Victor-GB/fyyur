@@ -18,9 +18,47 @@ lg() (
     printf 'Log: %s\n' "$log_file"
 
     local run_status=0
-    "$@" 2>&1 | tee "$log_file" || run_status=$?
+    {
+        printf 'Command:'
+        printf ' %q' "$@"
+        printf '\n\n'
+        "$@"
+    } 2>&1 | tee "$log_file" || run_status=$?
     printf '\nExit status: %s\n' "$run_status" | tee -a "$log_file" || return
     return "$run_status"
+)
+
+lgg() (
+    if [[ $# -eq 0 ]]; then
+        printf 'Usage: lgg command [arguments...]\n' >&2
+        return 2
+    fi
+
+    rml || return
+    lg "$@"
+)
+
+fmt() (
+    local target
+    target="${1:-$(_latest_python_file)}"
+
+    if [[ -z "$target" ]]; then
+        printf 'No Python files in the current directory.\n' >&2
+        return 1
+    fi
+
+    local project_python="$PY_PROJECT_ROOT/.venv/bin/python"
+
+    "$project_python" -m ruff check --select I --fix -- "$target" || return
+    "$project_python" -m ruff format -- "$target"
+)
+
+fmta() (
+    cd -- "$PY_PROJECT_ROOT" || return
+    local project_python="$PY_PROJECT_ROOT/.venv/bin/python"
+
+    "$project_python" -m ruff check --select I --fix . || return
+    "$project_python" -m ruff format .
 )
 
 frma() (
@@ -177,6 +215,10 @@ rmla() {
 
 al() {
     cat <<'HELP'
+fmt     Sort imports and format a Python file: fmt [file]
+        Defaults to the most recently modified .py file in the current directory.
+fmta    Sort imports and format Python files across the project.
+        fmt and fmta do not run the broader lint checks; use frm or frma for those.
 frm     Fix and format the newest Python file in the current directory.
 frmpy   Same as frm, then run mypy on that file.
 frma    Fix and format Python files recursively under PY_PROJECT_ROOT.
@@ -189,11 +231,14 @@ pt      Run pytest on the newest Python file in the current directory.
 pta     Run the complete project test suite.
 ptl     Same as pt, saving output to tmp/pytest-latest.log.
 ptal    Same as pta, saving output to tmp/pytest-all.log.
-lg      Run a command visibly and save output to a unique log in this project's tmp/.
+lg      Display the command, output and exit status and save them in a unique tmp/ log.
         Usage: lg command [arguments...], for example: lg git status
-        Displays and logs the exit status, preserving failures.
-        Runs the command in your current directory.
-        Pass a command and its arguments; pipes and redirects belong to Bash.
+        Bash escapes each argument with %q after expansion. Keep secrets out of arguments.
+        Runs in your current directory and preserves the command's exit status.
+        Pass a command and its arguments. Bash handles pipes and redirects.
+lgg     Delete *.log files directly inside this project's tmp/, then run lg.
+        Usage: lgg command [arguments...]
+        Use only when intentionally clearing earlier logs; lg preserves them.
 cdt     Change to the project's tests directory.
 cdr     Change to the project root directory.
 cds     Change to the project's root directory.
